@@ -208,12 +208,10 @@ def dashboard(request):
         'xxl': total_xxl,
     }
 
-    # Analytics: Category Valuation Breakdown (includes dynamic categories)
+    # Analytics: Category Valuation Breakdown (Only show active categories that exist in inventory)
     existing_product_cats = list(dict.fromkeys([p.category for p in all_products if p.category and p.category != 'Other']))
-    base_category_choices = [c[0] for c in Product.CATEGORY_CHOICES if c[0] != 'Other']
-    # If any products still have category='Other', keep Other in the list
     other_prods = [p for p in all_products if p.category == 'Other']
-    all_known_categories = list(dict.fromkeys(base_category_choices + existing_product_cats))
+    all_known_categories = list(dict.fromkeys(existing_product_cats))
     if other_prods:
         all_known_categories.append('Other')
 
