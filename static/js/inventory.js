@@ -115,9 +115,19 @@ function inventoryApp() {
             notes: ''
         },
 
+        addCategorySelection: 'T-Shirt',
+        addCustomCategory: '',
+        editCustomCategory: '',
+
         openAddModal() {
             this.showAddModal = true;
+            this.addCategorySelection = 'T-Shirt';
+            this.addCustomCategory = '';
             this.$nextTick(() => {
+                const catElem = document.querySelector('select[name="category"]');
+                if (catElem) {
+                    this.addCategorySelection = catElem.value;
+                }
                 lucide.createIcons();
                 this.autoGenerateSku();
             });
@@ -125,15 +135,22 @@ function inventoryApp() {
 
         async autoGenerateSku() {
             const catElem = document.querySelector('select[name="category"]');
+            const customElem = document.querySelector('input[name="custom_category"]');
             const colElem = document.querySelector('input[name="colour"]');
             const codeElem = document.querySelector('input[name="code"]');
             if (!codeElem) return;
 
-            const category = catElem ? catElem.value : 'T-Shirt';
-            const colour = colElem ? colElem.value : '';
+            let category = catElem ? catElem.value : 'T-Shirt';
+            let customCategory = customElem ? customElem.value.trim() : '';
+
+            const colour = colElem ? colElem.value.trim() : '';
 
             try {
-                const response = await fetch(`/api/generate-sku/?category=${encodeURIComponent(category)}&colour=${encodeURIComponent(colour)}`);
+                let url = `/api/generate-sku/?category=${encodeURIComponent(category)}&colour=${encodeURIComponent(colour)}`;
+                if (category === 'Other' && customCategory) {
+                    url += `&custom_category=${encodeURIComponent(customCategory)}`;
+                }
+                const response = await fetch(url);
                 if (response.ok) {
                     const data = await response.json();
                     if (data.sku) {

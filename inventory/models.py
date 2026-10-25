@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 from decimal import Decimal
+import re
 
 class UserProfile(models.Model):
     ROLE_SUPER_ADMIN = 'SUPER_ADMIN'
@@ -50,7 +51,7 @@ class Product(models.Model):
 
     code = models.CharField(max_length=20, unique=True, db_index=True)
     name = models.CharField(max_length=150)
-    category = models.CharField(max_length=60, choices=CATEGORY_CHOICES, default='T-Shirt')
+    category = models.CharField(max_length=60, default='T-Shirt')
     colour = models.CharField(max_length=50, blank=True, null=True)
     fabric_type = models.CharField(max_length=100, blank=True, null=True)
     gsm = models.CharField(max_length=30, blank=True, null=True)
@@ -107,9 +108,28 @@ class Product(models.Model):
             'Polo': 'POL',
             'Full Sleeve Shirt (Cotton)': 'FSC',
             'Full Sleeve (Cotton & wool)': 'FSW',
+            'Panjabi': 'PAN',
+            'Katua': 'KAT',
+            'Hoodie': 'HOD',
+            'Jeans': 'JNS',
+            'Trouser': 'TRS',
+            'Jacket': 'JKT',
             'Other': 'OTH',
         }
-        cat_code = cat_map.get(category, 'GEN')
+        clean_cat = (category or '').strip()
+        if clean_cat in cat_map:
+            cat_code = cat_map[clean_cat]
+        else:
+            # Generate 3-letter uppercase code from custom category name
+            words = [w for w in re.sub(r'[^a-zA-Z0-9\s]', '', clean_cat).split() if w]
+            if len(words) >= 3:
+                cat_code = (words[0][0] + words[1][0] + words[2][0]).upper()
+            elif len(words) == 2:
+                cat_code = (words[0][:2] + words[1][:1]).upper()
+            elif len(words) == 1:
+                cat_code = words[0][:3].upper().ljust(3, 'X')
+            else:
+                cat_code = 'GEN'
 
         # Clean and extract 3-letter colour code
         clean_colour = (colour or '').strip().upper()

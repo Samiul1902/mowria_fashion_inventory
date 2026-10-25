@@ -28,10 +28,56 @@ chart_input_cls = (
 )
 
 class ProductForm(forms.ModelForm):
+    custom_category = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': input_base_cls,
+            'placeholder': 'Enter new category name (e.g. Panjabi, Jacket, Hoodie)',
+            'id': 'id_custom_category'
+        })
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if 'code' in self.fields:
             self.fields['code'].required = False
+
+        # Dynamically include any existing custom categories in the choices
+        existing_cats = list(Product.objects.exclude(category__in=['', None]).values_list('category', flat=True).distinct())
+        default_cats = [c[0] for c in Product.CATEGORY_CHOICES]
+        all_cats = []
+        for c in default_cats:
+            if c != 'Other':
+                all_cats.append((c, c))
+        for c in existing_cats:
+            if c not in default_cats and c != 'Other':
+                all_cats.append((c, c))
+
+        # Check if incoming request data has a custom category
+        if self.data and self.data.get('category') == 'Other':
+            incoming_custom = self.data.get('custom_category', '').strip()
+            if incoming_custom and incoming_custom not in [c[0] for c in all_cats]:
+                all_cats.append((incoming_custom, incoming_custom))
+
+        all_cats.append(('Other', 'Other (Create New Category)'))
+        self.fields['category'].choices = all_cats
+
+    def clean_category(self):
+        category = self.cleaned_data.get('category')
+        custom_category = self.data.get('custom_category', '').strip()
+        if category == 'Other' and custom_category:
+            return custom_category
+        return category
+
+    def clean(self):
+        cleaned_data = super().clean()
+        category = cleaned_data.get('category')
+        custom_category = cleaned_data.get('custom_category', '').strip()
+
+        if category == 'Other' and custom_category:
+            cleaned_data['category'] = custom_category
+
+        return cleaned_data
 
     class Meta:
         model = Product

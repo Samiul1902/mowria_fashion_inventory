@@ -208,12 +208,15 @@ def dashboard(request):
         'xxl': total_xxl,
     }
 
-    # Analytics: Category Valuation Breakdown
-    category_choices = [c[0] for c in Product.CATEGORY_CHOICES]
+    # Analytics: Category Valuation Breakdown (includes dynamic categories)
+    existing_product_cats = list(dict.fromkeys([p.category for p in all_products if p.category]))
+    base_category_choices = [c[0] for c in Product.CATEGORY_CHOICES]
+    all_known_categories = list(dict.fromkeys(base_category_choices + existing_product_cats))
+
     category_counts = []
     category_analytics = []
 
-    for cat in category_choices:
+    for cat in all_known_categories:
         cat_prods = [p for p in all_products if p.category == cat]
         cat_count = len(cat_prods)
         cat_stock = sum(p.total_quantity for p in cat_prods)
@@ -655,11 +658,16 @@ def sales_tracker_view(request):
 def generate_sku_api(request):
     """
     Returns an auto-generated SKU based on Category and Colour query parameters.
+    Supports custom_category if Category is 'Other'.
     """
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Unauthorized'}, status=401)
     
     category = request.GET.get('category', 'T-Shirt').strip()
+    custom_category = request.GET.get('custom_category', '').strip()
+    if category == 'Other' and custom_category:
+        category = custom_category
+
     colour = request.GET.get('colour', '').strip()
     sku = Product.generate_sku(category=category, colour=colour)
     return JsonResponse({'sku': sku})
