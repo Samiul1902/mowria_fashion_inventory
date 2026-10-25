@@ -42,15 +42,15 @@ class ProductForm(forms.ModelForm):
         if 'code' in self.fields:
             self.fields['code'].required = False
 
-        # Dynamically include any existing custom categories in the choices
-        existing_cats = list(Product.objects.exclude(category__in=['', None]).values_list('category', flat=True).distinct())
+        # Dynamically include any existing custom categories in the choices without duplicates
+        existing_cats = list(dict.fromkeys(Product.objects.exclude(category__in=['', None]).values_list('category', flat=True)))
         default_cats = [c[0] for c in Product.CATEGORY_CHOICES]
         all_cats = []
         for c in default_cats:
-            if c != 'Other':
+            if c != 'Other' and (c, c) not in all_cats:
                 all_cats.append((c, c))
         for c in existing_cats:
-            if c not in default_cats and c != 'Other':
+            if c != 'Other' and (c, c) not in all_cats:
                 all_cats.append((c, c))
 
         # Check if incoming request data has a custom category
@@ -61,6 +61,7 @@ class ProductForm(forms.ModelForm):
 
         all_cats.append(('Other', 'Other (Create New Category)'))
         self.fields['category'].choices = all_cats
+        self.fields['category'].widget.choices = all_cats
 
     def clean_category(self):
         category = self.cleaned_data.get('category')

@@ -209,9 +209,13 @@ def dashboard(request):
     }
 
     # Analytics: Category Valuation Breakdown (includes dynamic categories)
-    existing_product_cats = list(dict.fromkeys([p.category for p in all_products if p.category]))
-    base_category_choices = [c[0] for c in Product.CATEGORY_CHOICES]
+    existing_product_cats = list(dict.fromkeys([p.category for p in all_products if p.category and p.category != 'Other']))
+    base_category_choices = [c[0] for c in Product.CATEGORY_CHOICES if c[0] != 'Other']
+    # If any products still have category='Other', keep Other in the list
+    other_prods = [p for p in all_products if p.category == 'Other']
     all_known_categories = list(dict.fromkeys(base_category_choices + existing_product_cats))
+    if other_prods:
+        all_known_categories.append('Other')
 
     category_counts = []
     category_analytics = []
