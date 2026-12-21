@@ -74,6 +74,11 @@ function inventoryApp() {
                     localStorage.setItem('theme', 'light');
                 }
             }
+            this.$nextTick(() => {
+                if (typeof window.renderDashboardCharts === 'function') {
+                    window.renderDashboardCharts();
+                }
+            });
         },
 
         openScannerModal() {
@@ -419,6 +424,9 @@ function inventoryApp() {
                                 el.innerText = res.size_distribution[sz];
                             }
                         });
+                        if (typeof window.updateSizeBarChart === 'function') {
+                            window.updateSizeBarChart(res.size_distribution);
+                        }
                     }
 
                     // Update Preview data if open for this product
@@ -442,7 +450,226 @@ function inventoryApp() {
     };
 }
 
+// Global Chart.js instances (re-rendered on theme switch, live-updated on stock clicks)
+const mfbCharts = { sales: null, category: null, size: null };
+let mfbChartDataCache = null;
+
+function getChartData() {
+    if (mfbChartDataCache) return mfbChartDataCache;
+    const el = document.getElementById('mfb-chart-data');
+    if (!el) return null;
+    try {
+        mfbChartDataCache = JSON.parse(el.textContent);
+        return mfbChartDataCache;
+    } catch (e) {
+        return null;
+    }
+}
+
+window.renderDashboardCharts = function () {
+    if (typeof Chart === 'undefined') return;
+    const data = getChartData();
+    if (!data) return;
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#94a3b8' : '#475569';
+    const gridColor = isDark ? 'rgba(51, 65, 85, 0.45)' : 'rgba(226, 232, 240, 0.8)';
+
+    // 1. 14-Day Sales & Returns Trend Chart
+    const salesCanvas = document.getElementById('salesTrendChart');
+    if (salesCanvas && data.sales_trend) {
+        if (mfbCharts.sales) mfbCharts.sales.destroy();
+        mfbCharts.sales = new Chart(salesCanvas, {
+            type: 'line',
+            data: {
+                labels: data.sales_trend.labels,
+                datasets: [
+                    {
+                        label: 'Sales (৳)',
+                        data: data.sales_trend.sales,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 2.5,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Returns (৳)',
+                        data: data.sales_trend.returns,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.10)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 2,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: { color: textColor, boxWidth: 10, font: { size: 10 } }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: textColor, font: { size: 9 }, maxTicksLimit: 7 }, grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor } }
+                }
+            }
+        });
+    }
+
+    // 2. Category Valuation Donut Chart
+    const catCanvas = document.getElementById('categoryDonutChart');
+    if (catCanvas && data.categories) {
+        if (mfbCharts.category) mfbCharts.category.destroy();
+        const palette = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f43f5e'];
+        mfbCharts.category = new Chart(catCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: data.categories.map(c => c.name),
+                datasets: [{
+                    data: data.categories.map(c => c.valuation),
+                    backgroundColor: data.categories.map((_, i) => palette[i % palette.length]),
+                    borderWidth: isDark ? 2 : 1,
+                    borderColor: isDark ? '#0f172a' : '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: textColor, boxWidth: 10, font: { size: 10 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // 3. Size Distribution Bar Chart
+    const sizeCanvas = document.getElementById('sizeBarChart');
+    if (sizeCanvas && data.size_distribution) {
+        if (mfbCharts.size) mfbCharts.size.destroy();
+        const sd = data.size_distribution;
+        mfbCharts.size = new Chart(sizeCanvas, {
+            type: 'bar',
+            data: {
+                labels: ['S', 'M', 'L', 'XL', '2XL'],
+                datasets: [{
+                    label: 'Units In-Stock',
+                    data: [sd.s || 0, sd.m || 0, sd.l || 0, sd.xl || 0, sd.xxl || 0],
+                    backgroundColor: ['#3b82f6', '#6366f1', '#0ea5e9', '#10b981', '#f59e0b'],
+                    borderRadius: 6,
+                    maxBarThickness: 32
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: textColor, font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 }, precision: 0 }, grid: { color: gridColor } }
+                }
+            }
+        });
+    }
+};
+
+window.updateSizeBarChart = function (sizeDistribution) {
+    if (mfbChartDataCache) {
+        mfbChartDataCache.size_distribution = sizeDistribution;
+    }
+    if (mfbCharts.size && sizeDistribution) {
+        mfbCharts.size.data.datasets[0].data = [
+            sizeDistribution.s || 0,
+            sizeDistribution.m || 0,
+            sizeDistribution.l || 0,
+            sizeDistribution.xl || 0,
+            sizeDistribution.xxl || 0
+        ];
+        mfbCharts.size.update('none');
+    }
+};
+
+// Client-Side Image Compression (speeds up mobile uploads & saves Cloudinary quota)
+function compressImageFile(file, maxDim = 1400, quality = 0.84) {
+    return new Promise((resolve) => {
+        if (!file || !file.type.startsWith('image/') || file.size < 450 * 1024) {
+            resolve(file);
+            return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+                if (width > height) {
+                    height = Math.round((height * maxDim) / width);
+                    width = maxDim;
+                } else {
+                    width = Math.round((width * maxDim) / height);
+                    height = maxDim;
+                }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob((blob) => {
+                if (!blob || blob.size >= file.size) {
+                    resolve(file);
+                    return;
+                }
+                const baseName = file.name.replace(/\.[^.]+$/, '');
+                resolve(new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' }));
+            }, 'image/jpeg', quality);
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(file);
+        };
+        img.src = url;
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
+    window.renderDashboardCharts();
+
+    // Register PWA Service Worker
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // Auto-compress large garment photos on file selection
+    document.querySelectorAll('input[type="file"][accept*="image"]').forEach((input) => {
+        input.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file || file.size < 450 * 1024) return;
+            const origKB = Math.round(file.size / 1024);
+            const compressed = await compressImageFile(file);
+            if (compressed && compressed.size < file.size) {
+                const dt = new DataTransfer();
+                dt.items.add(compressed);
+                e.target.files = dt.files;
+                const newKB = Math.round(compressed.size / 1024);
+                const statusEl = document.getElementById(input.id + '-status');
+                if (statusEl) {
+                    statusEl.innerText = `Optimized: ${origKB} KB → ${newKB} KB`;
+                }
+            }
+        });
+    });
 });
 

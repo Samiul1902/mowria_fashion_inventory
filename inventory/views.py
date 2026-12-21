@@ -1,5 +1,6 @@
 import json
 import csv
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponseBadRequest, HttpResponseForbidden, HttpResponse, Http404
@@ -9,7 +10,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Sum, Q, Count, Value
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, TruncDate
+from django.utils import timezone
 from .models import Product, StockMovement, UserProfile, ActivityLog
 from .forms import ProductForm
 
@@ -264,6 +266,48 @@ def dashboard(request):
         movement_type__in=['SALE', 'RETURN']
     ).select_related('product').order_by('-timestamp')[:30]
 
+    # 14-Day Daily Sales & Returns Trend (Single DB query for Chart.js)
+    today = timezone.localdate()
+    start_day = today - timedelta(days=13)
+    daily_rows = (
+        StockMovement.objects.filter(
+            movement_type__in=['SALE', 'RETURN'],
+            timestamp__date__gte=start_day,
+        )
+        .annotate(day=TruncDate('timestamp'))
+        .values('day', 'movement_type')
+        .annotate(total=Coalesce(Sum('total_amount'), Value(Decimal('0.00'))))
+    )
+    daily_sales_map = {}
+    daily_returns_map = {}
+    for row in daily_rows:
+        if row['movement_type'] == 'SALE':
+            daily_sales_map[row['day']] = float(row['total'])
+        elif row['movement_type'] == 'RETURN':
+            daily_returns_map[row['day']] = float(row['total'])
+
+    trend_labels = []
+    trend_sales = []
+    trend_returns = []
+    for offset in range(14):
+        d = start_day + timedelta(days=offset)
+        trend_labels.append(d.strftime('%b %d'))
+        trend_sales.append(round(daily_sales_map.get(d, 0.0), 2))
+        trend_returns.append(round(daily_returns_map.get(d, 0.0), 2))
+
+    chart_data = {
+        'size_distribution': size_distribution_chart,
+        'categories': [
+            {'name': c['name'], 'valuation': round(c['valuation'], 2), 'stock': c['stock']}
+            for c in category_analytics
+        ],
+        'sales_trend': {
+            'labels': trend_labels,
+            'sales': trend_sales,
+            'returns': trend_returns,
+        },
+    }
+
     product_form = ProductForm()
     user_perm = get_user_role_context(request)
     recent_activities = ActivityLog.objects.all()[:10]
@@ -274,6 +318,7 @@ def dashboard(request):
         'kpis': kpis,
         'size_distribution': size_distribution_chart,
         'category_analytics': category_analytics,
+        'chart_data': chart_data,
         'categories': category_counts,
         'selected_category': category,
         'selected_status': status,

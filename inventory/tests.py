@@ -131,3 +131,19 @@ class InventoryCoreTests(TestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.size_s, 4)
         self.assertTrue(StockMovement.objects.filter(product=self.product, movement_type='RETURN').exists())
+
+    def test_pwa_routes_serve_manifest_and_service_worker(self):
+        self.assertEqual(self.client.get('/manifest.json').status_code, 301)
+        sw_res = self.client.get('/sw.js')
+        self.assertEqual(sw_res.status_code, 200)
+        self.assertIn('javascript', sw_res['Content-Type'])
+        self.assertEqual(sw_res['Service-Worker-Allowed'], '/')
+
+    def test_dashboard_includes_14_day_chart_data(self):
+        self.client.force_login(self.admin_user)
+        res = self.client.get('/')
+        self.assertEqual(res.status_code, 200)
+        chart_data = res.context['chart_data']
+        self.assertEqual(len(chart_data['sales_trend']['labels']), 14)
+        self.assertEqual(chart_data['size_distribution']['m'], 5)
+        self.assertContains(res, 'mfb-chart-data')

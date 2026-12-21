@@ -1,0 +1,25 @@
+{
+  "name": "Mowria Fashion (MFB) Inventory",
+  "short_name": "Mowria MFB",
+  "description": "Garment Inventory, Size Matrix & Valuation Core for Mowria Fashion",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/static/images/logo/dark1_opt.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/images/logo/dark1_opt.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
