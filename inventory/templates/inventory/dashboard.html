@@ -3,9 +3,10 @@
 <html lang="en" :class="{ 'dark': darkMode }">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mowria Fashion (MFB) - Apparel Stock Core</title>
     <link rel="icon" type="image/png" href="{% static 'images/logo/dark1_opt.png' %}">
+    <script src="{% static 'js/theme.js' %}"></script>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -45,7 +46,7 @@
       x-data="inventoryApp()">
 
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 shadow-xs">
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 shadow-sm">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
             
             <!-- Brand & Sidebar Menu Drawer Toggle -->
@@ -59,7 +60,7 @@
                 <div class="h-9 sm:h-10 flex items-center justify-center shrink-0">
                     <img :src="darkMode ? '{% static 'images/logo/dark1_opt.png' %}' : '{% static 'images/logo/light1_opt.png' %}'" 
                          alt="Mowria Fashion Logo" 
-                         class="h-8 sm:h-9 w-auto object-contain filter drop-shadow-xs">
+                         class="h-8 sm:h-9 w-auto object-contain filter drop-shadow-sm">
                 </div>
                 <div class="shrink-0 min-w-0">
                     <div class="flex items-center gap-1.5 sm:gap-2">
@@ -96,7 +97,7 @@
 
                 <!-- QR / Barcode Scanner (Visible on desktop; mobile has it pinned to bottom dock) -->
                 <button @click="openScannerModal()"
-                        class="hidden sm:flex items-center gap-1.5 p-2 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-700/60 transition shadow-xs"
+                        class="hidden sm:flex items-center gap-1.5 p-2 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-700/60 transition shadow-sm"
                         title="Scan QR or Barcode with Camera">
                     <i data-lucide="scan-barcode" class="w-4 h-4"></i>
                     <span class="hidden xl:inline text-xs font-semibold">Scan</span>
@@ -104,7 +105,7 @@
 
                 <!-- Dark / Light Theme Toggle Button -->
                 <button @click="toggleTheme()" 
-                        class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700/80 transition flex items-center justify-center shadow-xs"
+                        class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700/80 transition flex items-center justify-center shadow-sm"
                         :title="darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
                     <span x-show="darkMode" class="flex items-center">
                         <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
@@ -133,13 +134,13 @@
                 <!-- Record Sale & Return Buttons (Desktop only; on mobile, available via bottom dock) -->
                 {% if user_perm.can_adjust_stock %}
                 <button @click="openSaleModal()"
-                        class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition font-semibold text-xs shadow-xs"
+                        class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition font-semibold text-xs shadow-sm"
                         title="Record Customer Sale">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                     <span>Record Sale</span>
                 </button>
                 <button @click="openReturnModal()"
-                        class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 transition font-semibold text-xs shadow-xs"
+                        class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 transition font-semibold text-xs shadow-sm"
                         title="Customer Product Return">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                     <span>Return</span>
@@ -160,7 +161,7 @@
                 <!-- User Profile Dropdown Button -->
                 <div class="relative" x-data="{ openUserMenu: false }">
                     <button @click="openUserMenu = !openUserMenu"
-                            class="flex items-center space-x-1 sm:space-x-2 p-1 sm:pl-1.5 sm:pr-2.5 sm:py-1.5 rounded-xl border transition shadow-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-400 focus:outline-hidden"
+                            class="flex items-center space-x-1 sm:space-x-2 p-1 sm:pl-1.5 sm:pr-2.5 sm:py-1.5 rounded-xl border transition shadow-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-400 focus:outline-none"
                             title="Account & Role Menu">
                         <!-- Avatar / Silhouette -->
                         <div class="w-7 h-7 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl overflow-hidden bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
@@ -252,7 +253,7 @@
         {% if messages %}
         <div class="space-y-2">
             {% for message in messages %}
-            <div class="flex items-center justify-between p-3.5 rounded-2xl text-xs sm:text-sm font-semibold border shadow-xs {% if message.tags == 'error' %}bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200{% else %}bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200{% endif %}">
+            <div class="flex items-center justify-between p-3.5 rounded-2xl text-xs sm:text-sm font-semibold border shadow-sm {% if message.tags == 'error' %}bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200{% else %}bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200{% endif %}">
                 <div class="flex items-center gap-2">
                     <i data-lucide="{% if message.tags == 'error' %}alert-circle{% else %}check-circle-2{% endif %}" class="w-4 h-4 shrink-0"></i>
                     <span>{{ message }}</span>
@@ -273,49 +274,49 @@
                         <i data-lucide="sparkles" class="w-4 h-4 text-cyan-300"></i>
                     </div>
                     <div class="mt-3">
-                        <div class="text-3xl font-extrabold tracking-tight">{{ kpis.projected_roi }}%</div>
+                        <div class="text-3xl font-extrabold tracking-tight" id="kpi-projected-roi">{{ kpis.projected_roi }}%</div>
                         <div class="text-xs text-blue-100 mt-0.5">Projected Capital Return on Investment (ROI)</div>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-4 border-t border-white/20 text-xs mt-3">
                     <div>
                         <div class="text-blue-200 text-[10px]">Avg Gross Margin</div>
-                        <div class="font-bold text-white text-sm">{{ kpis.overall_avg_margin }}%</div>
+                        <div class="font-bold text-white text-sm" id="kpi-avg-margin">{{ kpis.overall_avg_margin }}%</div>
                     </div>
                     <div>
                         <div class="text-blue-200 text-[10px]">Potential Profit</div>
-                        <div class="font-bold text-emerald-300 text-sm">৳{{ kpis.total_expected_profit|floatformat:0 }}</div>
+                        <div class="font-bold text-emerald-300 text-sm" id="kpi-expected-profit-hero">৳{{ kpis.total_expected_profit|floatformat:0 }}</div>
                     </div>
                 </div>
             </div>
 
             <!-- 2. Garment Size Distribution Breakdown Visualizer -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
                         <span>Catalog Size Distribution</span>
-                        <span class="text-[11px] font-mono text-blue-600 dark:text-blue-400">{{ kpis.total_in_stock_units }} Units In-Stock</span>
+                        <span class="text-[11px] font-mono text-blue-600 dark:text-blue-400"><span id="kpi-size-total-units">{{ kpis.total_in_stock_units }}</span> Units In-Stock</span>
                     </div>
                     <div class="grid grid-cols-5 gap-2 text-center mt-3">
                         <div class="bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-700/60">
                             <span class="text-[10px] text-slate-400 font-bold">S</span>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">{{ size_distribution.s }}</div>
+                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1" id="kpi-size-s">{{ size_distribution.s }}</div>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-700/60">
                             <span class="text-[10px] text-slate-400 font-bold">M</span>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">{{ size_distribution.m }}</div>
+                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1" id="kpi-size-m">{{ size_distribution.m }}</div>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-700/60">
                             <span class="text-[10px] text-slate-400 font-bold">L</span>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">{{ size_distribution.l }}</div>
+                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1" id="kpi-size-l">{{ size_distribution.l }}</div>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-700/60">
                             <span class="text-[10px] text-slate-400 font-bold">XL</span>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">{{ size_distribution.xl }}</div>
+                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1" id="kpi-size-xl">{{ size_distribution.xl }}</div>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-700/60">
                             <span class="text-[10px] text-slate-400 font-bold">2XL</span>
-                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1">{{ size_distribution.xxl }}</div>
+                            <div class="text-sm font-bold text-slate-900 dark:text-white mt-1" id="kpi-size-xxl">{{ size_distribution.xxl }}</div>
                         </div>
                     </div>
                 </div>
@@ -323,7 +324,7 @@
             </div>
 
             <!-- 3. Category Valuation Share -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold mb-2">
                         <span>Category Capital Allocation</span>
@@ -347,7 +348,7 @@
                 </div>
                 <div class="text-[11px] text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2 flex items-center justify-between">
                     <span>Total Valuation:</span>
-                    <strong class="text-amber-600 dark:text-amber-400">৳{{ kpis.total_stock_value|floatformat:0 }}</strong>
+                    <strong class="text-amber-600 dark:text-amber-400" id="kpi-total-stock-value">৳{{ kpis.total_stock_value|floatformat:0 }}</strong>
                 </div>
             </div>
 
@@ -357,7 +358,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
             
             <!-- 1. Active SKUs -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-blue-300 dark:hover:border-blue-700/50 transition">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm hover:border-blue-300 dark:hover:border-blue-700/50 transition">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
                     <span class="text-xs font-semibold">Active SKUs</span>
                     <div class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
@@ -369,7 +370,7 @@
             </div>
 
             <!-- 2. Total In-Stock Units -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-cyan-300 dark:hover:border-cyan-700/50 transition">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm hover:border-cyan-300 dark:hover:border-cyan-700/50 transition">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
                     <span class="text-xs font-semibold">In-Stock</span>
                     <div class="w-7 h-7 rounded-lg bg-cyan-50 dark:bg-cyan-900/30 flex items-center justify-center">
@@ -381,19 +382,19 @@
             </div>
 
             <!-- 3. Units Sold & Net Revenue -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-indigo-300 dark:hover:border-indigo-700/50 transition">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm hover:border-indigo-300 dark:hover:border-indigo-700/50 transition">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
                     <span class="text-xs font-semibold">Sales Revenue</span>
                     <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
                         <i data-lucide="shopping-bag" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
                     </div>
                 </div>
-                <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">৳{{ kpis.net_sales_revenue|floatformat:0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{{ kpis.total_units_sold }} pcs sold (Net)</div>
+                <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white" id="kpi-net-sales-revenue">৳{{ kpis.net_sales_revenue|floatformat:0 }}</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5"><span id="kpi-total-units-sold">{{ kpis.total_units_sold }}</span> pcs sold (Net)</div>
             </div>
 
             <!-- 4. Customer Returns Tracker -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-amber-300 dark:hover:border-amber-700/50 transition">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm hover:border-amber-300 dark:hover:border-amber-700/50 transition">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
                     <span class="text-xs font-semibold">Customer Returns</span>
                     <div class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center">
@@ -405,32 +406,32 @@
             </div>
 
             <!-- 5. Expected Profit -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-emerald-300 dark:hover:border-emerald-700/50 transition">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm hover:border-emerald-300 dark:hover:border-emerald-700/50 transition">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
                     <span class="text-xs font-semibold">Exp. Profit</span>
                     <div class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
                         <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
                     </div>
                 </div>
-                <div class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">৳{{ kpis.total_expected_profit|floatformat:0 }}</div>
+                <div class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400" id="kpi-expected-profit">৳{{ kpis.total_expected_profit|floatformat:0 }}</div>
                 <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Projected margin</div>
             </div>
 
             <!-- 6. Low Stock Alerts -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-rose-300 dark:hover:border-rose-700/50 transition">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-sm hover:border-rose-300 dark:hover:border-rose-700/50 transition">
                 <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
                     <span class="text-xs font-semibold">Low Stock</span>
                     <div class="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center">
                         <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500 dark:text-rose-400"></i>
                     </div>
                 </div>
-                <div class="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400">{{ kpis.low_stock_count }}</div>
+                <div class="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400" id="kpi-low-stock-count">{{ kpis.low_stock_count }}</div>
                 <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">&le; 5 units remaining</div>
             </div>
         </div>
 
         <!-- Filter & Search Controls Bar -->
-        <div class="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3.5 sm:p-4 space-y-3.5 shadow-xs">
+        <div class="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3.5 sm:p-4 space-y-3.5 shadow-sm">
             <form method="GET" action="{% url 'dashboard' %}" class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3" id="filter-form">
                 
                 <div class="relative flex-1">
@@ -482,7 +483,7 @@
                 <a href="?category={{ cat.name|urlencode }}{% if query %}&q={{ query }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}"
                    class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center space-x-1.5 {% if selected_category == cat.name %}bg-blue-600 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white{% endif %}">
                     <span>{{ cat.name }}</span>
-                    <span class="text-[10px] px-1.5 py-0.2 rounded-full {% if selected_category == cat.name %}bg-white/20 text-white{% else %}bg-slate-200 dark:bg-slate-950 text-slate-500 dark:text-slate-400{% endif %}">
+                    <span class="text-[10px] px-1.5 py-0.5 rounded-full {% if selected_category == cat.name %}bg-white/20 text-white{% else %}bg-slate-200 dark:bg-slate-950 text-slate-500 dark:text-slate-400{% endif %}">
                         {{ cat.count }}
                     </span>
                 </a>
@@ -496,7 +497,7 @@
             <!-- 1. GRID CARDS VIEW -->
             <div x-show="currentView === 'grid'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                 {% for product in products %}
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden hover:border-blue-400 dark:hover:border-slate-700 transition flex flex-col justify-between shadow-xs hover:shadow-md cursor-pointer group"
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden hover:border-blue-400 dark:hover:border-slate-700 transition flex flex-col justify-between shadow-sm hover:shadow-md cursor-pointer group"
                      id="product-card-{{ product.id }}"
                      data-product-id="{{ product.id }}"
                      @click="openPreviewModal({
@@ -553,7 +554,7 @@
 
                         <!-- Floating SKU & Category Badges -->
                         <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                            <span class="px-2.5 py-1 rounded-md text-xs font-mono font-bold tracking-wider bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xs">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-mono font-bold tracking-wider bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 shadow-sm">
                                 {{ product.code }}
                             </span>
                             <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900/80 text-white dark:bg-slate-800/90 dark:text-slate-300 border border-slate-700/60">
@@ -564,15 +565,15 @@
                         <!-- Status Badge -->
                         <div class="absolute top-3 right-3" id="badge-status-{{ product.id }}">
                             {% if product.stock_status == 'In Stock' %}
-                                <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/95 text-white shadow-xs flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/95 text-white shadow-sm flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-white"></span> In Stock
                                 </span>
                             {% elif product.stock_status == 'Low Stock' %}
-                                <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/95 text-slate-950 shadow-xs flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/95 text-slate-950 shadow-sm flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span> Low Stock
                                 </span>
                             {% else %}
-                                <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600/95 text-white shadow-xs flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600/95 text-white shadow-sm flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-white"></span> Out of Stock
                                 </span>
                             {% endif %}
@@ -621,13 +622,13 @@
                             <div class="grid grid-cols-5 gap-1.5 text-center">
                                 
                                 <!-- Size S -->
-                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-xs">
+                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-sm">
                                     <span class="text-[10px] font-bold text-slate-400">S</span>
                                     <span class="text-sm font-bold text-slate-900 dark:text-white my-1" id="stock-val-{{ product.id }}-s">{{ product.size_s }}</span>
                                     <div class="flex gap-1 w-full justify-center">
                                         {% if user_perm.can_adjust_stock %}
-                                        <button @click="adjustSize({{ product.id }}, 's', -1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
-                                        <button @click="adjustSize({{ product.id }}, 's', 1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
+                                        <button @click="adjustSize({{ product.id }}, 's', -1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
+                                        <button @click="adjustSize({{ product.id }}, 's', 1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
                                         {% else %}
                                         <span class="text-[10px] text-slate-400 py-1" title="Viewer mode - Stock editing locked">Lock</span>
                                         {% endif %}
@@ -635,13 +636,13 @@
                                 </div>
 
                                 <!-- Size M -->
-                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-xs">
+                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-sm">
                                     <span class="text-[10px] font-bold text-slate-400">M</span>
                                     <span class="text-sm font-bold text-slate-900 dark:text-white my-1" id="stock-val-{{ product.id }}-m">{{ product.size_m }}</span>
                                     <div class="flex gap-1 w-full justify-center">
                                         {% if user_perm.can_adjust_stock %}
-                                        <button @click="adjustSize({{ product.id }}, 'm', -1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
-                                        <button @click="adjustSize({{ product.id }}, 'm', 1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
+                                        <button @click="adjustSize({{ product.id }}, 'm', -1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
+                                        <button @click="adjustSize({{ product.id }}, 'm', 1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
                                         {% else %}
                                         <span class="text-[10px] text-slate-400 py-1" title="Viewer mode - Stock editing locked">Lock</span>
                                         {% endif %}
@@ -649,13 +650,13 @@
                                 </div>
 
                                 <!-- Size L -->
-                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-xs">
+                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-sm">
                                     <span class="text-[10px] font-bold text-slate-400">L</span>
                                     <span class="text-sm font-bold text-slate-900 dark:text-white my-1" id="stock-val-{{ product.id }}-l">{{ product.size_l }}</span>
                                     <div class="flex gap-1 w-full justify-center">
                                         {% if user_perm.can_adjust_stock %}
-                                        <button @click="adjustSize({{ product.id }}, 'l', -1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
-                                        <button @click="adjustSize({{ product.id }}, 'l', 1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
+                                        <button @click="adjustSize({{ product.id }}, 'l', -1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
+                                        <button @click="adjustSize({{ product.id }}, 'l', 1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
                                         {% else %}
                                         <span class="text-[10px] text-slate-400 py-1" title="Viewer mode - Stock editing locked">Lock</span>
                                         {% endif %}
@@ -663,13 +664,13 @@
                                 </div>
 
                                 <!-- Size XL -->
-                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-xs">
+                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-sm">
                                     <span class="text-[10px] font-bold text-slate-400">XL</span>
                                     <span class="text-sm font-bold text-slate-900 dark:text-white my-1" id="stock-val-{{ product.id }}-xl">{{ product.size_xl }}</span>
                                     <div class="flex gap-1 w-full justify-center">
                                         {% if user_perm.can_adjust_stock %}
-                                        <button @click="adjustSize({{ product.id }}, 'xl', -1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
-                                        <button @click="adjustSize({{ product.id }}, 'xl', 1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
+                                        <button @click="adjustSize({{ product.id }}, 'xl', -1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
+                                        <button @click="adjustSize({{ product.id }}, 'xl', 1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
                                         {% else %}
                                         <span class="text-[10px] text-slate-400 py-1" title="Viewer mode - Stock editing locked">Lock</span>
                                         {% endif %}
@@ -677,13 +678,13 @@
                                 </div>
 
                                 <!-- Size XXL -->
-                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-xs">
+                                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 flex flex-col items-center shadow-sm">
                                     <span class="text-[10px] font-bold text-slate-400">2XL</span>
                                     <span class="text-sm font-bold text-slate-900 dark:text-white my-1" id="stock-val-{{ product.id }}-xxl">{{ product.size_xxl }}</span>
                                     <div class="flex gap-1 w-full justify-center">
                                         {% if user_perm.can_adjust_stock %}
-                                        <button @click="adjustSize({{ product.id }}, 'xxl', -1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
-                                        <button @click="adjustSize({{ product.id }}, 'xxl', 1)" class="w-6 h-6 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
+                                        <button @click="adjustSize({{ product.id }}, 'xxl', -1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">-</button>
+                                        <button @click="adjustSize({{ product.id }}, 'xxl', 1)" class="h-8 sm:h-6 flex-1 min-w-[24px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-950/60 hover:text-blue-600 dark:hover:text-blue-400 rounded-md text-xs flex items-center justify-center text-slate-500 dark:text-slate-400 font-bold transition active:scale-90">+</button>
                                         {% else %}
                                         <span class="text-[10px] text-slate-400 py-1" title="Viewer mode - Stock editing locked">Lock</span>
                                         {% endif %}
@@ -766,7 +767,7 @@
             </div>
 
             <!-- 2. COMPACT LIST VIEW -->
-            <div x-show="currentView === 'list'" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+            <div x-show="currentView === 'list'" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-700 dark:text-slate-300">
                         <thead class="bg-slate-100/80 dark:bg-slate-950/80 text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-200 dark:border-slate-800">
@@ -972,7 +973,7 @@
 
         {% else %}
             <!-- Empty State -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center max-w-xl mx-auto space-y-4 shadow-xs">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center max-w-xl mx-auto space-y-4 shadow-sm">
                 <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-slate-800 flex items-center justify-center mx-auto text-blue-600 dark:text-blue-400">
                     <i data-lucide="package-search" class="w-8 h-8"></i>
                 </div>
@@ -1013,7 +1014,7 @@
              x-transition:leave-start="opacity-100" 
              x-transition:leave-end="opacity-0" 
              @click="showMobileSidebar = false" 
-             class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs"></div>
+             class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
 
         <!-- Sliding Drawer Panel -->
         <div class="fixed inset-y-0 left-0 flex max-w-xs w-full">
@@ -2029,6 +2030,22 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification (Mobile & Desktop) -->
+    <div x-show="toast.show" x-cloak
+         x-transition:enter="transition ease-out duration-200 transform"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150 transform"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         class="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 sm:max-w-sm pointer-events-auto">
+        <div :class="toast.type === 'error' ? 'bg-rose-600 text-white border-rose-500' : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'"
+             class="px-4 py-3 rounded-2xl shadow-xl border flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
+            <span x-text="toast.message"></span>
+            <button @click="toast.show = false" class="text-white/70 hover:text-white shrink-0 text-xs font-bold px-1">&times;</button>
         </div>
     </div>
 

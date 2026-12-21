@@ -3,17 +3,10 @@
  */
 
 function activityLogApp() {
-    return { 
-        darkMode: localStorage.getItem('theme') !== 'light',
+    return {
+        darkMode: window.MFBTheme ? window.MFBTheme.isDark() : localStorage.getItem('theme') !== 'light',
         toggleTheme() {
-            this.darkMode = !this.darkMode;
-            if (this.darkMode) {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme', 'light');
-            }
+            this.darkMode = window.MFBTheme ? window.MFBTheme.toggle() : !this.darkMode;
             this.$nextTick(() => {
                 if (window.lucide) lucide.createIcons();
             });
@@ -22,13 +15,7 @@ function activityLogApp() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem('theme') !== 'light') {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-    }
     if (window.lucide) {
         lucide.createIcons();
     }
 });
-

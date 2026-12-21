@@ -19,7 +19,7 @@ function getCookie(name) {
 
 function inventoryApp() {
     return {
-        darkMode: localStorage.getItem('theme') !== 'light',
+        darkMode: window.MFBTheme ? window.MFBTheme.isDark() : localStorage.getItem('theme') !== 'light',
         currentView: 'grid',
         showAddModal: false,
         showEditModal: false,
@@ -30,26 +30,49 @@ function inventoryApp() {
         showMobileSidebar: false,
         html5QrCodeScanner: null,
 
+        toast: {
+            show: false,
+            message: '',
+            type: 'success',
+            timer: null
+        },
+
         editData: {},
         previewData: {},
         deleteData: {},
 
         init() {
-            if (this.darkMode) {
+            if (window.MFBTheme) {
+                this.darkMode = window.MFBTheme.isDark();
+            } else if (this.darkMode) {
                 document.documentElement.classList.add('dark');
             } else {
                 document.documentElement.classList.remove('dark');
             }
         },
 
+        showToast(message, type = 'success') {
+            if (this.toast.timer) clearTimeout(this.toast.timer);
+            this.toast.message = message;
+            this.toast.type = type;
+            this.toast.show = true;
+            this.toast.timer = setTimeout(() => {
+                this.toast.show = false;
+            }, 3000);
+        },
+
         toggleTheme() {
-            this.darkMode = !this.darkMode;
-            if (this.darkMode) {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
+            if (window.MFBTheme) {
+                this.darkMode = window.MFBTheme.toggle();
             } else {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme', 'light');
+                this.darkMode = !this.darkMode;
+                if (this.darkMode) {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                }
             }
         },
 
@@ -338,15 +361,15 @@ function inventoryApp() {
                     const cardStockVal = document.getElementById(`card-val-${productId}`);
                     if (cardStockVal) cardStockVal.innerText = '৳' + Math.round(res.stock_value);
 
-                    // Update Status Badge
+                    // Update Status Badge (Card View)
                     const badgeEl = document.getElementById(`badge-status-${productId}`);
                     if (badgeEl) {
                         if (res.stock_status === 'In Stock') {
-                            badgeEl.innerHTML = `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/95 text-white shadow-xs flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white"></span> In Stock</span>`;
+                            badgeEl.innerHTML = `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/95 text-white shadow-sm flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white"></span> In Stock</span>`;
                         } else if (res.stock_status === 'Low Stock') {
-                            badgeEl.innerHTML = `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/95 text-slate-950 shadow-xs flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span> Low Stock</span>`;
+                            badgeEl.innerHTML = `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/95 text-slate-950 shadow-sm flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span> Low Stock</span>`;
                         } else {
-                            badgeEl.innerHTML = `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600/95 text-white shadow-xs flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white"></span> Out of Stock</span>`;
+                            badgeEl.innerHTML = `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600/95 text-white shadow-sm flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white"></span> Out of Stock</span>`;
                         }
                     }
 
@@ -360,6 +383,44 @@ function inventoryApp() {
                     const listValEl = document.getElementById(`list-val-${productId}`);
                     if (listValEl) listValEl.innerText = '৳' + Math.round(res.stock_value);
 
+                    const listBadgeEl = document.getElementById(`list-badge-${productId}`);
+                    if (listBadgeEl) {
+                        if (res.stock_status === 'In Stock') {
+                            listBadgeEl.innerHTML = `<span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">In Stock</span>`;
+                        } else if (res.stock_status === 'Low Stock') {
+                            listBadgeEl.innerHTML = `<span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30">Low Stock</span>`;
+                        } else {
+                            listBadgeEl.innerHTML = `<span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">Out of Stock</span>`;
+                        }
+                    }
+
+                    // Live-update Top Dashboard KPIs & Size Distribution
+                    if (res.kpis) {
+                        const setEl = (id, text) => {
+                            const el = document.getElementById(id);
+                            if (el) el.innerText = text;
+                        };
+                        setEl('kpi-total-in-stock', res.kpis.total_in_stock_units);
+                        setEl('kpi-size-total-units', res.kpis.total_in_stock_units);
+                        setEl('kpi-net-sales-revenue', '৳' + Math.round(res.kpis.net_sales_revenue));
+                        setEl('kpi-total-units-sold', res.kpis.total_units_sold);
+                        setEl('kpi-expected-profit', '৳' + Math.round(res.kpis.total_expected_profit));
+                        setEl('kpi-expected-profit-hero', '৳' + Math.round(res.kpis.total_expected_profit));
+                        setEl('kpi-total-stock-value', '৳' + Math.round(res.kpis.total_stock_value));
+                        setEl('kpi-low-stock-count', res.kpis.low_stock_count);
+                        setEl('kpi-avg-margin', res.kpis.overall_avg_margin + '%');
+                        setEl('kpi-projected-roi', res.kpis.projected_roi + '%');
+                    }
+
+                    if (res.size_distribution) {
+                        ['s', 'm', 'l', 'xl', 'xxl'].forEach((sz) => {
+                            const el = document.getElementById(`kpi-size-${sz}`);
+                            if (el && res.size_distribution[sz] !== undefined) {
+                                el.innerText = res.size_distribution[sz];
+                            }
+                        });
+                    }
+
                     // Update Preview data if open for this product
                     if (this.previewData && this.previewData.id == productId) {
                         this.previewData['size_' + size] = res.new_size_qty;
@@ -367,11 +428,15 @@ function inventoryApp() {
                         this.previewData.stock_value = res.stock_value;
                         this.previewData.expected_profit = res.expected_profit;
                     }
+
+                    const actionLabel = delta > 0 ? `Restocked +${delta}` : `Sold ${Math.abs(delta)}`;
+                    this.showToast(`${actionLabel} (Size ${size.toUpperCase()}) • Total: ${res.total_quantity} pcs`, 'success');
                 } else {
-                    alert(res.error || 'Failed to adjust stock');
+                    this.showToast(res.error || 'Failed to adjust stock', 'error');
                 }
             } catch (err) {
                 console.error('Error updating size stock:', err);
+                this.showToast('Network error while updating stock.', 'error');
             }
         }
     };

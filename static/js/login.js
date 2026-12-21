@@ -4,7 +4,7 @@
 
 function loginApp() {
     return {
-        darkMode: localStorage.getItem('theme') !== 'light',
+        darkMode: window.MFBTheme ? window.MFBTheme.isDark() : localStorage.getItem('theme') !== 'light',
         email: '',
         password: '',
         setQuickAccount(em, pwd) {
@@ -15,13 +15,7 @@ function loginApp() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem('theme') !== 'light') {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-    }
     if (window.lucide) {
         lucide.createIcons();
     }
 });
-

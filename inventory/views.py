@@ -1,15 +1,86 @@
 import json
 import csv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponseBadRequest, HttpResponseForbidden, HttpResponse
+from django.http import JsonResponse, HttpResponseBadRequest, HttpResponseForbidden, HttpResponse, Http404
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
-from django.db.models import Sum, Q, Count
+from django.db import transaction
+from django.db.models import Sum, Q, Count, Value
+from django.db.models.functions import Coalesce
 from .models import Product, StockMovement, UserProfile, ActivityLog
 from .forms import ProductForm
+
+
+def _get_annotated_products():
+    """Single-query Product queryset with pre-aggregated sold_quantity (eliminates N+1)."""
+    return Product.objects.annotate(
+        annotated_sold_quantity=Coalesce(
+            Sum('movements__quantity', filter=Q(movements__movement_type='SALE')),
+            Value(0),
+        )
+    )
+
+
+def _compute_dashboard_kpis(all_products):
+    """Compute dashboard KPIs and size distribution from a list of products."""
+    total_active_skus = len(all_products)
+    total_in_stock_units = sum(p.total_quantity for p in all_products)
+    total_stock_value = sum(p.stock_value for p in all_products)
+    total_potential_revenue = sum(p.potential_revenue for p in all_products)
+    total_expected_profit = sum(p.expected_profit for p in all_products)
+    low_stock_count = sum(1 for p in all_products if p.stock_status == 'Low Stock')
+    out_of_stock_count = sum(1 for p in all_products if p.stock_status == 'Out of Stock')
+
+    movement_agg = StockMovement.objects.aggregate(
+        total_units_sold=Coalesce(Sum('quantity', filter=Q(movement_type='SALE')), Value(0)),
+        total_sales_revenue=Coalesce(Sum('total_amount', filter=Q(movement_type='SALE')), Value(Decimal('0.00'))),
+        total_units_returned=Coalesce(Sum('quantity', filter=Q(movement_type='RETURN')), Value(0)),
+        total_return_amount=Coalesce(Sum('total_amount', filter=Q(movement_type='RETURN')), Value(Decimal('0.00'))),
+    )
+
+    total_units_sold = movement_agg['total_units_sold']
+    total_sales_revenue = movement_agg['total_sales_revenue']
+    total_units_returned = movement_agg['total_units_returned']
+    total_return_amount = movement_agg['total_return_amount']
+    net_sales_revenue = total_sales_revenue - total_return_amount
+
+    overall_avg_margin = (
+        round(((total_potential_revenue - total_stock_value) / total_potential_revenue) * 100, 1)
+        if total_potential_revenue > Decimal('0.00') else 0.0
+    )
+    projected_roi = (
+        round((total_expected_profit / total_stock_value) * 100, 1)
+        if total_stock_value > Decimal('0.00') else 0.0
+    )
+
+    size_distribution = {
+        's': sum(p.size_s for p in all_products),
+        'm': sum(p.size_m for p in all_products),
+        'l': sum(p.size_l for p in all_products),
+        'xl': sum(p.size_xl for p in all_products),
+        'xxl': sum(p.size_xxl for p in all_products),
+    }
+
+    kpis = {
+        'total_active_skus': total_active_skus,
+        'total_in_stock_units': total_in_stock_units,
+        'total_units_sold': total_units_sold,
+        'total_sales_revenue': total_sales_revenue,
+        'total_units_returned': total_units_returned,
+        'total_return_amount': total_return_amount,
+        'net_sales_revenue': net_sales_revenue,
+        'total_stock_value': total_stock_value,
+        'total_potential_revenue': total_potential_revenue,
+        'total_expected_profit': total_expected_profit,
+        'low_stock_count': low_stock_count,
+        'out_of_stock_count': out_of_stock_count,
+        'overall_avg_margin': overall_avg_margin,
+        'projected_roi': projected_roi,
+    }
+    return kpis, size_distribution
 
 def get_client_ip(request):
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
@@ -121,29 +192,25 @@ def dashboard(request):
     status = request.GET.get('status', '').strip()
     sort = request.GET.get('sort', 'newest').strip()
 
-    products_qs = Product.objects.all().prefetch_related('movements')
+    # Single annotated DB query for all products (eliminates duplicate query & N+1 sold_quantity queries)
+    all_products = list(_get_annotated_products())
+    product_list = list(all_products)
 
     if query:
-        products_qs = products_qs.filter(
-            Q(code__iexact=query) |
-            Q(code__icontains=query) |
-            Q(name__icontains=query) |
-            Q(category__icontains=query) |
-            Q(colour__icontains=query)
-        )
+        q_lower = query.lower()
+        product_list = [
+            p for p in product_list
+            if q_lower in (p.code or '').lower()
+            or q_lower in (p.name or '').lower()
+            or q_lower in (p.category or '').lower()
+            or q_lower in (p.colour or '').lower()
+        ]
 
     if category:
-        products_qs = products_qs.filter(category=category)
+        product_list = [p for p in product_list if p.category == category]
 
-    product_list = list(products_qs)
-
-    if status:
-        if status == 'In Stock':
-            product_list = [p for p in product_list if p.stock_status == 'In Stock']
-        elif status == 'Low Stock':
-            product_list = [p for p in product_list if p.stock_status == 'Low Stock']
-        elif status == 'Out of Stock':
-            product_list = [p for p in product_list if p.stock_status == 'Out of Stock']
+    if status in ('In Stock', 'Low Stock', 'Out of Stock'):
+        product_list = [p for p in product_list if p.stock_status == status]
 
     # Sorting
     if sort == 'price_asc':
@@ -162,51 +229,7 @@ def dashboard(request):
         product_list.sort(key=lambda p: p.created_at, reverse=True)
 
     # High-level KPIs & Analytics
-    all_products = list(Product.objects.all().prefetch_related('movements'))
-    total_active_skus = len(all_products)
-    total_in_stock_units = sum(p.total_quantity for p in all_products)
-    total_stock_value = sum(p.stock_value for p in all_products)
-    total_potential_revenue = sum(p.potential_revenue for p in all_products)
-    total_expected_profit = sum(p.expected_profit for p in all_products)
-    low_stock_count = sum(1 for p in all_products if p.stock_status == 'Low Stock')
-    out_of_stock_count = sum(1 for p in all_products if p.stock_status == 'Out of Stock')
-
-    # Sales & Return Analytics
-    sales_qs = StockMovement.objects.filter(movement_type='SALE')
-    return_qs = StockMovement.objects.filter(movement_type='RETURN')
-
-    total_units_sold = sales_qs.aggregate(total=Sum('quantity'))['total'] or 0
-    total_sales_revenue = sales_qs.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
-    total_units_returned = return_qs.aggregate(total=Sum('quantity'))['total'] or 0
-    total_return_amount = return_qs.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
-
-    # Net Sales Value
-    net_sales_revenue = total_sales_revenue - total_return_amount
-
-    # Analytics: Overall Margin & Capital ROI
-    overall_avg_margin = (
-        round(((total_potential_revenue - total_stock_value) / total_potential_revenue) * 100, 1)
-        if total_potential_revenue > Decimal('0.00') else 0.0
-    )
-    projected_roi = (
-        round((total_expected_profit / total_stock_value) * 100, 1)
-        if total_stock_value > Decimal('0.00') else 0.0
-    )
-
-    # Analytics: Size Distribution Totals Across Entire Inventory
-    total_s = sum(p.size_s for p in all_products)
-    total_m = sum(p.size_m for p in all_products)
-    total_l = sum(p.size_l for p in all_products)
-    total_xl = sum(p.size_xl for p in all_products)
-    total_xxl = sum(p.size_xxl for p in all_products)
-
-    size_distribution_chart = {
-        's': total_s,
-        'm': total_m,
-        'l': total_l,
-        'xl': total_xl,
-        'xxl': total_xxl,
-    }
+    kpis, size_distribution_chart = _compute_dashboard_kpis(all_products)
 
     # Analytics: Category Valuation Breakdown (Only show active categories that exist in inventory)
     existing_product_cats = list(dict.fromkeys([p.category for p in all_products if p.category and p.category != 'Other']))
@@ -248,22 +271,7 @@ def dashboard(request):
     context = {
         'products': product_list,
         'all_products_dropdown': all_products,
-        'kpis': {
-            'total_active_skus': total_active_skus,
-            'total_in_stock_units': total_in_stock_units,
-            'total_units_sold': total_units_sold,
-            'total_sales_revenue': total_sales_revenue,
-            'total_units_returned': total_units_returned,
-            'total_return_amount': total_return_amount,
-            'net_sales_revenue': net_sales_revenue,
-            'total_stock_value': total_stock_value,
-            'total_potential_revenue': total_potential_revenue,
-            'total_expected_profit': total_expected_profit,
-            'low_stock_count': low_stock_count,
-            'out_of_stock_count': out_of_stock_count,
-            'overall_avg_margin': overall_avg_margin,
-            'projected_roi': projected_roi,
-        },
+        'kpis': kpis,
         'size_distribution': size_distribution_chart,
         'category_analytics': category_analytics,
         'categories': category_counts,
@@ -353,75 +361,87 @@ def adjust_size_stock(request, pk):
     user_perm = get_user_role_context(request)
     if not user_perm['can_adjust_stock']:
         return JsonResponse({
-            'success': False, 
+            'success': False,
             'error': 'Access Denied: Viewer accounts cannot edit stock. Please switch to Employee or Super Admin.'
         }, status=403)
 
-    product = get_object_or_404(Product, pk=pk)
-    
     size = None
     delta = 0
     if request.content_type == 'application/json':
         try:
             data = json.loads(request.body)
-            size = data.get('size', '').lower()
+            size = str(data.get('size', '')).lower()
             delta = int(data.get('delta', 0))
-        except (ValueError, TypeError):
-            return HttpResponseBadRequest("Invalid JSON")
+        except (ValueError, TypeError, json.JSONDecodeError):
+            return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
     else:
         size = request.POST.get('size', '').lower()
         try:
             delta = int(request.POST.get('delta', 0))
         except (ValueError, TypeError):
-            return HttpResponseBadRequest("Invalid delta")
+            return JsonResponse({'success': False, 'error': 'Invalid quantity delta.'}, status=400)
 
     valid_sizes = {'s': 'size_s', 'm': 'size_m', 'l': 'size_l', 'xl': 'size_xl', 'xxl': 'size_xxl'}
     if size not in valid_sizes:
-        return HttpResponseBadRequest(f"Invalid size '{size}'")
+        return JsonResponse({'success': False, 'error': f"Invalid size '{size}'."}, status=400)
+
+    if delta == 0:
+        return JsonResponse({'success': False, 'error': 'Delta must be non-zero.'}, status=400)
 
     field_name = valid_sizes[size]
-    current_val = getattr(product, field_name)
-    new_val = current_val + delta
 
-    if new_val < 0:
-        return JsonResponse({
-            'success': False, 
-            'error': 'Stock count cannot be negative.'
-        }, status=400)
+    with transaction.atomic():
+        try:
+            product = Product.objects.select_for_update().get(pk=pk)
+        except Product.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Product not found.'}, status=404)
 
-    setattr(product, field_name, new_val)
-    product.save(update_fields=[field_name, 'updated_at'])
+        current_val = getattr(product, field_name)
+        new_val = current_val + delta
 
-    if delta > 0:
-        StockMovement.objects.create(
-            product=product,
-            movement_type='RESTOCK',
-            size=size.upper(),
-            quantity=abs(delta),
-            unit_price=product.unit_cost,
-            notes='Quick adjustment (+1 Restock)'
-        )
-        log_activity(
-            request, 
-            'STOCK_RESTOCKED', 
-            product=product, 
-            details=f"Restocked +{delta} unit(s) of size {size.upper()}. New size stock: {new_val}"
-        )
-    elif delta < 0:
-        StockMovement.objects.create(
-            product=product,
-            movement_type='SALE',
-            size=size.upper(),
-            quantity=abs(delta),
-            unit_price=product.price,
-            notes='Quick adjustment (-1 Sale)'
-        )
-        log_activity(
-            request, 
-            'STOCK_SOLD', 
-            product=product, 
-            details=f"Recorded sale of {abs(delta)} unit(s) of size {size.upper()} at ৳{product.price}. Remaining: {new_val}"
-        )
+        if new_val < 0:
+            return JsonResponse({
+                'success': False,
+                'error': f'Stock count for size {size.upper()} cannot be negative.'
+            }, status=400)
+
+        setattr(product, field_name, new_val)
+        product.save(update_fields=[field_name, 'updated_at'])
+
+        if delta > 0:
+            StockMovement.objects.create(
+                product=product,
+                movement_type='RESTOCK',
+                size=size.upper(),
+                quantity=abs(delta),
+                unit_price=product.unit_cost,
+                notes='Quick adjustment (+1 Restock)'
+            )
+            log_activity(
+                request,
+                'STOCK_RESTOCKED',
+                product=product,
+                details=f"Restocked +{delta} unit(s) of size {size.upper()}. New size stock: {new_val}"
+            )
+        elif delta < 0:
+            StockMovement.objects.create(
+                product=product,
+                movement_type='SALE',
+                size=size.upper(),
+                quantity=abs(delta),
+                unit_price=product.price,
+                notes='Quick adjustment (-1 Sale)'
+            )
+            log_activity(
+                request,
+                'STOCK_SOLD',
+                product=product,
+                details=f"Recorded sale of {abs(delta)} unit(s) of size {size.upper()} at ৳{product.price}. Remaining: {new_val}"
+            )
+
+    # Recompute live dashboard KPIs & size distribution so top cards update without page reload
+    all_products = list(_get_annotated_products())
+    kpis, size_distribution = _compute_dashboard_kpis(all_products)
 
     return JsonResponse({
         'success': True,
@@ -434,7 +454,22 @@ def adjust_size_stock(request, pk):
         'potential_revenue': float(product.potential_revenue),
         'expected_profit': float(product.expected_profit),
         'sold_quantity': product.sold_quantity,
-        'profit_margin': round(product.profit_margin, 1)
+        'profit_margin': round(product.profit_margin, 1),
+        'kpis': {
+            'total_active_skus': kpis['total_active_skus'],
+            'total_in_stock_units': kpis['total_in_stock_units'],
+            'total_units_sold': kpis['total_units_sold'],
+            'net_sales_revenue': float(kpis['net_sales_revenue']),
+            'total_units_returned': kpis['total_units_returned'],
+            'total_return_amount': float(kpis['total_return_amount']),
+            'total_stock_value': float(kpis['total_stock_value']),
+            'total_expected_profit': float(kpis['total_expected_profit']),
+            'low_stock_count': kpis['low_stock_count'],
+            'out_of_stock_count': kpis['out_of_stock_count'],
+            'overall_avg_margin': kpis['overall_avg_margin'],
+            'projected_roi': kpis['projected_roi'],
+        },
+        'size_distribution': size_distribution,
     })
 
 
@@ -447,51 +482,73 @@ def record_sale(request):
     product_id = request.POST.get('product_id')
     size = request.POST.get('size', '').lower()
     try:
-        quantity = int(request.POST.get('quantity', 1))
+        quantity = int(request.POST.get('quantity', 0))
     except (ValueError, TypeError):
-        quantity = 1
+        messages.error(request, "Invalid sale quantity. Please enter a whole number greater than 0.")
+        return redirect('dashboard')
 
-    custom_price = request.POST.get('unit_price')
+    custom_price_raw = (request.POST.get('unit_price') or '').strip()
     notes = request.POST.get('notes', '').strip()
 
-    product = get_object_or_404(Product, pk=product_id)
-    valid_sizes = {
-        's': 'size_s',
-        'm': 'size_m',
-        'l': 'size_l',
-        'xl': 'size_xl',
-        'xxl': 'size_xxl',
-    }
-    if size not in valid_sizes or quantity <= 0:
+    valid_sizes = {'s': 'size_s', 'm': 'size_m', 'l': 'size_l', 'xl': 'size_xl', 'xxl': 'size_xxl'}
+    if size not in valid_sizes:
+        messages.error(request, "Invalid garment size selected for sale.")
         return redirect('dashboard')
+
+    if quantity <= 0:
+        messages.error(request, "Sale quantity must be at least 1.")
+        return redirect('dashboard')
+
+    parsed_custom_price = None
+    if custom_price_raw:
+        try:
+            parsed_custom_price = Decimal(custom_price_raw)
+            if parsed_custom_price < Decimal('0.00'):
+                messages.error(request, "Sale unit price cannot be negative.")
+                return redirect('dashboard')
+        except (InvalidOperation, ValueError):
+            messages.error(request, f"Invalid sale price '{custom_price_raw}'. Please enter a valid number.")
+            return redirect('dashboard')
 
     field_name = valid_sizes[size]
-    current_stock = getattr(product, field_name)
-    if current_stock < quantity:
-        # Cannot sell more than available
-        return redirect('dashboard')
 
-    setattr(product, field_name, current_stock - quantity)
-    product.save(update_fields=[field_name, 'updated_at'])
+    with transaction.atomic():
+        try:
+            product = Product.objects.select_for_update().get(pk=product_id)
+        except (Product.DoesNotExist, ValueError, TypeError):
+            messages.error(request, "Selected product could not be found.")
+            return redirect('dashboard')
 
-    unit_price = Decimal(custom_price) if custom_price else product.price
+        current_stock = getattr(product, field_name)
+        if current_stock < quantity:
+            messages.error(
+                request,
+                f"Insufficient stock for {product.code} (Size {size.upper()}): requested {quantity}, only {current_stock} available."
+            )
+            return redirect('dashboard')
 
-    StockMovement.objects.create(
-        product=product,
-        movement_type='SALE',
-        size=size.upper(),
-        quantity=quantity,
-        unit_price=unit_price,
-        notes=notes or f"Customer Sale ({quantity}x {size.upper()})"
-    )
+        setattr(product, field_name, current_stock - quantity)
+        product.save(update_fields=[field_name, 'updated_at'])
 
-    log_activity(
-        request,
-        'STOCK_SOLD',
-        product=product,
-        details=f"Recorded sale of {quantity} unit(s) of size {size.upper()} at ৳{unit_price}. Remaining stock for size: {getattr(product, field_name)}"
-    )
+        unit_price = parsed_custom_price if parsed_custom_price is not None else product.price
 
+        StockMovement.objects.create(
+            product=product,
+            movement_type='SALE',
+            size=size.upper(),
+            quantity=quantity,
+            unit_price=unit_price,
+            notes=notes or f"Customer Sale ({quantity}x {size.upper()})"
+        )
+
+        log_activity(
+            request,
+            'STOCK_SOLD',
+            product=product,
+            details=f"Recorded sale of {quantity} unit(s) of size {size.upper()} at ৳{unit_price}. Remaining stock for size: {getattr(product, field_name)}"
+        )
+
+    messages.success(request, f"Recorded sale: {quantity}× {product.code} ({size.upper()}) at ৳{unit_price}.")
     return redirect('dashboard')
 
 
@@ -504,47 +561,66 @@ def process_return(request):
     product_id = request.POST.get('product_id')
     size = request.POST.get('size', '').lower()
     try:
-        quantity = int(request.POST.get('quantity', 1))
+        quantity = int(request.POST.get('quantity', 0))
     except (ValueError, TypeError):
-        quantity = 1
-
-    refund_price = request.POST.get('refund_price')
-    notes = request.POST.get('notes', '').strip()
-
-    product = get_object_or_404(Product, pk=product_id)
-    valid_sizes = {
-        's': 'size_s',
-        'm': 'size_m',
-        'l': 'size_l',
-        'xl': 'size_xl',
-        'xxl': 'size_xxl',
-    }
-    if size not in valid_sizes or quantity <= 0:
+        messages.error(request, "Invalid return quantity. Please enter a whole number greater than 0.")
         return redirect('dashboard')
 
+    refund_price_raw = (request.POST.get('refund_price') or '').strip()
+    notes = request.POST.get('notes', '').strip()
+
+    valid_sizes = {'s': 'size_s', 'm': 'size_m', 'l': 'size_l', 'xl': 'size_xl', 'xxl': 'size_xxl'}
+    if size not in valid_sizes:
+        messages.error(request, "Invalid garment size selected for return.")
+        return redirect('dashboard')
+
+    if quantity <= 0:
+        messages.error(request, "Return quantity must be at least 1.")
+        return redirect('dashboard')
+
+    parsed_refund_price = None
+    if refund_price_raw:
+        try:
+            parsed_refund_price = Decimal(refund_price_raw)
+            if parsed_refund_price < Decimal('0.00'):
+                messages.error(request, "Refund price cannot be negative.")
+                return redirect('dashboard')
+        except (InvalidOperation, ValueError):
+            messages.error(request, f"Invalid refund price '{refund_price_raw}'. Please enter a valid number.")
+            return redirect('dashboard')
+
     field_name = valid_sizes[size]
-    current_stock = getattr(product, field_name)
-    setattr(product, field_name, current_stock + quantity)
-    product.save(update_fields=[field_name, 'updated_at'])
 
-    unit_price = Decimal(refund_price) if refund_price else product.price
+    with transaction.atomic():
+        try:
+            product = Product.objects.select_for_update().get(pk=product_id)
+        except (Product.DoesNotExist, ValueError, TypeError):
+            messages.error(request, "Selected product could not be found.")
+            return redirect('dashboard')
 
-    StockMovement.objects.create(
-        product=product,
-        movement_type='RETURN',
-        size=size.upper(),
-        quantity=quantity,
-        unit_price=unit_price,
-        notes=notes or f"Customer Return ({quantity}x {size.upper()})"
-    )
+        current_stock = getattr(product, field_name)
+        setattr(product, field_name, current_stock + quantity)
+        product.save(update_fields=[field_name, 'updated_at'])
 
-    log_activity(
-        request,
-        'STOCK_RESTOCKED',
-        product=product,
-        details=f"Processed customer return of {quantity} unit(s) of size {size.upper()} (Refunded ৳{unit_price}/unit). New stock: {getattr(product, field_name)}"
-    )
+        unit_price = parsed_refund_price if parsed_refund_price is not None else product.price
 
+        StockMovement.objects.create(
+            product=product,
+            movement_type='RETURN',
+            size=size.upper(),
+            quantity=quantity,
+            unit_price=unit_price,
+            notes=notes or f"Customer Return ({quantity}x {size.upper()})"
+        )
+
+        log_activity(
+            request,
+            'STOCK_RESTOCKED',
+            product=product,
+            details=f"Processed customer return of {quantity} unit(s) of size {size.upper()} (Refunded ৳{unit_price}/unit). New stock: {getattr(product, field_name)}"
+        )
+
+    messages.success(request, f"Processed return: +{quantity}× {product.code} ({size.upper()}) restocked (৳{unit_price}/unit).")
     return redirect('dashboard')
 
 
@@ -596,7 +672,7 @@ def export_inventory_csv(request):
         'Expected Profit (BDT)', 'Margin %', 'Units Sold', 'Stock Status'
     ])
 
-    for p in Product.objects.all():
+    for p in _get_annotated_products():
         writer.writerow([
             p.code, p.name, p.category, p.colour or '',
             p.unit_cost, p.price,

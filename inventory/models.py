@@ -196,6 +196,8 @@ class Product(models.Model):
 
     @property
     def sold_quantity(self):
+        if hasattr(self, 'annotated_sold_quantity'):
+            return self.annotated_sold_quantity or 0
         sales = self.movements.filter(movement_type='SALE').aggregate(total_sold=models.Sum('quantity'))['total_sold']
         return sales or 0
 
